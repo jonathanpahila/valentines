@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> foldable valentine · pictures in code </title>
+    <!-- soft romantic font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&family=Sacramento&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #ffe6f0;
+            font-family: 'Quicksand', sans-serif;
+            position: relative;
+            overflow-x: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* canvas holds the raining blue flowers – behind everything */
+        #flowerCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* main card layer */
+        .card-scene {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            max-width: 1100px;
+            padding: 1.5rem;
+            perspective: 2000px;
+        }
+
+        /* foldable card */
+        .foldable-card {
+            position: relative;
+            width: 100%;
+            min-height: 600px;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: pointer;
+            border-radius: 30px 10px 10px 30px;
+            box-shadow: 0 30px 40px rgba(160, 80, 100, 0.2), 0 0 0 2px #ffeef2, 0 0 0 6px #ffdae6;
+        }
+
+        .card-front, .card-inside {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 600px;
+            backface-visibility: hidden;
+            border-radius: 30px 10px 10px 30px;
+            overflow: hidden;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            background: #fff9fa;
+            box-shadow: inset 0 0 0 2px white;
+        }
+
+        /* front cover */
+        .card-front {
+            background: #ffecf0;
+            background-image: radial-gradient(circle at 20px 30px, #ffd9e4 3px, transparent 3px), 
+                              radial-gradient(circle at 80px 70px, #ffd0dd 4px, transparent 4px);
+            background-size: 60px 60px, 120px 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            text-align: center;
+            border-right: 4px dashed #ffb0c4;
+            transform-origin: left center;
+            transform: rotateY(0deg);
+            z-index: 3;
+        }
+
+        /* inside panel */
+        .card-inside {
+            background: #fffbfd;
+            padding: 2rem 2rem;
+            transform-origin: left center;
+            transform: rotateY(180deg);
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+            overflow-y: auto;
+            pointer-events: none;
+        }
+
+        /* open state */
+        .foldable-card.open .card-front {
+            transform: rotateY(-150deg);
+            z-index: 1;
+        }
+
+        .foldable-card.open .card-inside {
+            transform: rotateY(0deg);
+            z-index: 3;
+            pointer-events: auto;
+        }
+
+        /* front content */
+        .heart-decoration {
+            font-size: 4rem;
+            line-height: 1;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 8px 8px rgba(200, 100, 120, 0.3));
+            animation: softPulse 2s infinite;
+        }
+
+        @keyframes softPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .front-message {
+            font-family: 'Sacramento', cursive;
+            font-size: 3.2rem;
+            color: #ac3f64;
+            text-shadow: 2px 2px 0 #ffd9e6, 4px 4px 10px rgba(180, 70, 90, 0.2);
+            max-width: 280px;
+            line-height: 1.2;
+            margin: 0.5rem 0;
+            border-top: 3px solid white;
+            border-bottom: 3px solid white;
+            padding: 0.8rem 0;
+        }
+
+        /* transparent tap hint */
+        .tap-hint {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1rem;
+            color: #b0436a;
+            background: transparent;
+            padding: 0.4rem 1.5rem;
+            border-radius: 40px;
+            margin-top: 1.8rem;
+            border: 1.5px solid rgba(255, 255, 255, 0.7);
+            backdrop-filter: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            transition: 0.2s;
+        }
+        .tap-hint:hover {
+            border-color: #ffa5bc;
+            color: #8f3a57;
+        }
+
+        /* inside content – letter paper with static text */
+        .letter-paper {
+            background: #fffcf9;
+            width: 100%;
+            padding: 1.5rem 1.5rem 1.2rem;
+            border-radius: 4px 16px 16px 4px;
+            box-shadow: 0 8px 20px rgba(180, 90, 110, 0.15),
+                        0 0 0 1px #fbd2e0 inset,
+                        0 0 0 2px #fff inset;
+            transform: rotate(0.3deg);
+            border-left: 6px solid #ffb6c1;
+        }
+
+        /* static letter text (editable in code) */
+        .letter-content {
+            font-family: 'Sacramento', cursive;
+            font-size: 1.6rem;
+            line-height: 1.8;
+            color: #4d2e3b;
+            padding: 0.3rem;
+            min-height: 140px;
+            background-image: repeating-linear-gradient(transparent, transparent 29px, #f8cedb 30px);
+            background-attachment: local;
+            background-size: 100% 30px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        /* picture holders with photo corners – now with fixed images from code */
+        .frames-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 0.5rem;
+        }
+
+        .frame {
+            width: 200px;
+            height: 240px;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 100%;
+            background: #fff8fb;
+            border-radius: 8px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.05), inset 0 0 0 1px rgba(255, 200, 220, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* photo corners using pseudo-elements */
+        .image-preview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            border-top: 4px solid #ffa5bc;
+            border-left: 4px solid #ffa5bc;
+            border-radius: 8px 0 0 0;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .image-preview::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 20px;
+            height: 20px;
+            border-top: 4px solid #ffa5bc;
+            border-right: 4px solid #ffa5bc;
+            border-radius: 0 8px 0 0;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .image-preview .corner-bottom-left,
+        .image-preview .corner-bottom-right {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .image-preview .corner-bottom-left {
+            bottom: 0;
+            left: 0;
+            border-bottom: 4px solid #ffa5bc;
+            border-left: 4px solid #ffa5bc;
+            border-radius: 0 0 0 8px;
+        }
+
+        .image-preview .corner-bottom-right {
+            bottom: 0;
+            right: 0;
+            border-bottom: 4px solid #ffa5bc;
+            border-right: 4px solid #ffa5bc;
+            border-radius: 0 0 8px 0;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #fff8fb;
+        }
+
+        .inside-footer {
+            font-family: 'Sacramento', cursive;
+            font-size: 1.8rem;
+            color: #b34b71;
+            text-align: center;
+            border-top: 2px solid #ffbfd5;
+            padding-top: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        /* SoundCloud embed container */
+        .soundcloud-player {
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 6px 14px rgba(180, 90, 110, 0.2);
+            margin-top: 1rem;
+            background: #ffecf0;
+            border: 2px solid white;
+        }
+
+        .soundcloud-player iframe {
+            display: block;
+            width: 100%;
+            height: 166px;
+            border: none;
+        }
+
+        .global-hint {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            font-size: 0.85rem;
+            color: #a75975;
+            background: rgba(255, 240, 245, 0.8);
+            padding: 0.3rem 1.2rem;
+            border-radius: 40px;
+            backdrop-filter: blur(3px);
+            border: 1px solid white;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        @media (max-width: 800px) {
+            .foldable-card, .card-front, .card-inside {
+                min-height: 700px;
+            }
+            .front-message {
+                font-size: 2.8rem;
+            }
+            .global-hint {
+                white-space: normal;
+                width: 90%;
+                text-align: center;
+                bottom: 5px;
+            }
+            .card-inside {
+                padding: 1.5rem 1rem;
+            }
+            .frame {
+                width: 170px;
+                height: 210px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- canvas for raining blue flowers (background) -->
+    <canvas id="flowerCanvas"></canvas>
+
+    <!-- tap-to-unfold valentine card -->
+    <div class="card-scene">
+        <div class="foldable-card" id="valentineCard">
+            <!-- FRONT COVER -->
+            <div class="card-front">
+                <div class="heart-decoration">🌸</div>
+                <div class="front-message">happy valentines my love</div>
+                <div class="tap-hint">👆 tap to unfold</div>
+            </div>
+
+            <!-- INSIDE (hidden until opened) -->
+            <div class="card-inside">
+                <!-- letter paper with pre-written text (edit this in code) -->
+                <div class="letter-paper">
+                    <div class="letter-content">
+                        <!-- ===== WRITE YOUR LETTER HERE ===== -->
+                        My dearest love,<br>
+                        Every moment with you is a treasure. <br>
+                        You make my world brighter. Thank you for always be there for me,
+
+                         and for making me feel so special, loved, and cared.
+
+                          Thank you for everything my love. Happy Valentine's Day!<br>
+                        Forever yours,<br>
+                        Jonathan Pahila
+                        <!-- ===== END OF LETTER ===== -->
+                    </div>
+                </div>
+
+                <!-- three picture holders – images set directly in code (replace src with your own) -->
+                <div class="frames-row">
+                    <div class="frame" id="frame1">
+                        <div class="image-preview" id="preview1">
+                            <!-- Replace src with your own image URL or local path -->
+                            <img src="photos/image2.jpeg" alt="love picture 1">
+                            <div class="corner-bottom-left"></div>
+                            <div class="corner-bottom-right"></div>
+                        </div>
+                    </div>
+                    <div class="frame" id="frame2">
+                        <div class="image-preview" id="preview2">
+                            <!-- Replace src with your own image URL or local path -->
+                            <img src="photos/image1.jpeg" alt="love picture 2">
+                            <div class="corner-bottom-left"></div>
+                            <div class="corner-bottom-right"></div>
+                        </div>
+                    </div>
+                    <div class="frame" id="frame3">
+                        <div class="image-preview" id="preview3">
+                            <!-- Replace src with your own image URL or local path -->
+                            <img src="photos/image3.jpeg" alt="love picture 3">
+                            <div class="corner-bottom-left"></div>
+                            <div class="corner-bottom-right"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SoundCloud embed (auto‑plays when opened) -->
+                <div class="soundcloud-player">
+                    <iframe id="soundcloud-iframe" 
+                        src="about:blank"
+                        allow="autoplay; encrypted-media"
+                        loading="lazy">
+                    </iframe>
+                </div>
+
+                <div class="inside-footer">always & forever</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="global-hint">❀ My love for you is a journey that never ends ❀</div>
+
+    <script>
+        // ---------- canvas raining blue flowers ----------
+        const canvas = document.getElementById('flowerCanvas');
+        let ctx = canvas.getContext('2d');
+        let width, height;
+        let flowerArray = [];
+        const FLOWER_COUNT = 40;
+
+        function createFlower(resetY = true) {
+            const size = 18 + Math.random() * 28;
+            return {
+                x: Math.random() * width,
+                y: resetY ? Math.random() * height : -size - Math.random() * 100,
+                speed: 0.4 + Math.random() * 1.6,
+                size: size,
+                petalColor: `hsl(205, 75%, ${55 + Math.random() * 25}%)`,
+                centerColor: `hsl(55, 80%, 70%)`,
+                petalCount: 5,
+                rotation: (Math.random() - 0.5) * 0.3,
+            };
+        }
+
+        function initFlowers(resetYrandom = true) {
+            flowerArray = [];
+            for (let i = 0; i < FLOWER_COUNT; i++) {
+                flowerArray.push(createFlower(resetYrandom));
+            }
+        }
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            initFlowers(true);
+        }
+
+        function drawFlower(f) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.rotation);
+
+            const petalRadius = f.size * 0.45;
+            const centerRadius = f.size * 0.25;
+
+            ctx.fillStyle = f.petalColor;
+            ctx.shadowColor = 'rgba(70, 130, 180, 0.4)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 3;
+
+            for (let i = 0; i < f.petalCount; i++) {
+                let angle = (i / f.petalCount) * Math.PI * 2;
+                let px = Math.cos(angle) * petalRadius;
+                let py = Math.sin(angle) * petalRadius;
+                ctx.beginPath();
+                ctx.ellipse(px, py, petalRadius * 0.8, petalRadius * 0.7, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = f.centerColor;
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = 'rgba(200, 150, 50, 0.3)';
+            ctx.beginPath();
+            ctx.arc(0, 0, centerRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#b3772e';
+            ctx.shadowBlur = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, centerRadius * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function animate() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+            
+            for (let f of flowerArray) {
+                drawFlower(f);
+                f.y += f.speed;
+                if (f.y > height + f.size) {
+                    f.y = -f.size * 2 - Math.random() * 50;
+                    f.x = Math.random() * width;
+                    f.speed = 0.4 + Math.random() * 1.6;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        animate();
+
+        // ---------- tap to unfold + autoplay SoundCloud ----------
+        const card = document.getElementById('valentineCard');
+        const soundcloudIframe = document.getElementById('soundcloud-iframe');
+        let soundcloudLoaded = false; // to load only once
+
+        card.addEventListener('click', function(e) {
+            // Toggle open class
+            card.classList.toggle('open');
+
+            // If card becomes open and SoundCloud not yet loaded, load it with autoplay
+            if (card.classList.contains('open') && !soundcloudLoaded) {
+                soundcloudLoaded = true;
+                soundcloudIframe.src = 'https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/menchani-tilendo/your-love-alamidmp3&color=%23ff99bb&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false';
+            }
+        });
+
+        // Prevent toggling when clicking on letter or player
+        const letterDiv = document.querySelector('.letter-content');
+        if (letterDiv) {
+            letterDiv.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+        const playerDiv = document.querySelector('.soundcloud-player');
+        if (playerDiv) {
+            playerDiv.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+    </script>
+
+    <style>
+        /* ensure corners stay visible */
+        .corner-bottom-left, .corner-bottom-right {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            z-index: 10;
+            pointer-events: none;
+        }
+    </style>
+</body>
+</html>
